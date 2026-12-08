@@ -35,7 +35,7 @@ SERVICES = [
        ("Can I repair my own sewer line?","Texas plumbing work is regulated under Occupations Code Chapter 1301, and city permits are issued to registered licensed professionals. Ask Development Services about homeowner rules before you dig."),
        ("How long does a spot repair take?","Many spot repairs take one day on site, plus time for permit and inspection scheduling. Deep or long repairs take longer.")],
   src=['usr','backup','remodel','dsd','tsbpe','costs']),
- dict(slug='sewer-line-replacement', name='Sewer Line Replacement', img='trenchless', short='Full replacement of failed clay, cast iron or Orangeburg pipe, by open trench or trenchless methods.',
+ dict(slug='sewer-line-replacement', name='Sewer Line Replacement', img='hero', short='Full replacement of failed clay, cast iron or Orangeburg pipe, by open trench or trenchless methods.',
   title='Sewer Line Replacement in San Antonio, TX | Methods, Cost and Permits',
   desc='Sewer line replacement in San Antonio: when to replace, open-cut vs pipe bursting, typical cost ranges, permits, and your rights under SAWS rules.',
   lead="Sewer line replacement swaps the whole private line between your house and the SAWS connection for new pipe, usually PVC. It is the right call when a camera shows damage along most of the run, repeated backups, or pipe that has collapsed.",
