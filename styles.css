@@ -23,3 +23,4 @@ table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.95rem;display
 
 .hero-img.diagram{aspect-ratio:auto;object-fit:contain;background:var(--bg);padding:14px}
 .svc img.diagram{object-fit:contain;background:var(--bg);padding:10px}
+.fig{margin:20px 0}.fig img{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px}.fig figcaption{font-size:.85rem;color:var(--mut);margin-top:6px}
