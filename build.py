@@ -5,7 +5,7 @@ DOMAIN="https://sanantoniosewerrepair.com"
 BRAND="San Antonio Sewer Repair"
 PHONE=None      # e.g. "(210) 555-0100" -> shows call buttons
 EMAIL=None      # form endpoint; set to enable quote form
-TODAY="2026-12-08"
+TODAY="2026-12-08"   # default publish date for pages that do not carry their own
 E=html.escape
 pages=[]  # (path, priority)
 
@@ -49,9 +49,9 @@ def faq_block(faq):
     sch={"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in faq]}
     return f'<section class="faq" id="faq"><h2>Frequently asked questions</h2>{items}</section>', sch
 
-def sources(keys):
+def sources(keys, checked="December 8, 2026"):
     li=''.join(f'<li><a href="{SRC[k][1]}" rel="noopener">{E(SRC[k][0])}</a></li>' for k in keys)
-    return f'<section class="srcs"><h2>Sources</h2><ul>{li}</ul><p class="fine2">Checked December 8, 2026. Rules and fees change; confirm with the agency before you act.</p></section>'
+    return f'<section class="srcs"><h2>Sources</h2><ul>{li}</ul><p class="fine2">Checked {checked}. Rules and fees change; confirm with the agency before you act.</p></section>'
 
 def write(path,content):
     open(path,'w',encoding='utf-8').write(content)
@@ -63,7 +63,8 @@ def contentpage(kind,d,all_items):
     secs=''.join(f'<h2>{E(h)}</h2>{b}' for h,b in d['sections'])
     fb,fs=faq_block(d['faq'])
     title=d['title'] if kind=='s' else d['title']+' | '+BRAND
-    art={"@context":"https://schema.org","@type":"Article","headline":d['title'],"description":d['desc'],"image":DOMAIN+"/img/"+d['img']+".jpg","datePublished":TODAY,"dateModified":TODAY,"author":{"@type":"Organization","name":BRAND},"publisher":{"@type":"Organization","name":BRAND,"url":DOMAIN},"mainEntityOfPage":DOMAIN+"/"+path}
+    pub=d.get("date",TODAY)
+    art={"@context":"https://schema.org","@type":"Article","headline":d['title'],"description":d['desc'],"image":DOMAIN+"/img/"+d['img']+".jpg","datePublished":pub,"dateModified":pub,"author":{"@type":"Organization","name":BRAND},"publisher":{"@type":"Organization","name":BRAND,"url":DOMAIN},"mainEntityOfPage":DOMAIN+"/"+path}
     rel=''
     if kind=='a':
         others=[a for a in ARTICLES if a['slug']!=d['slug']][:4]
@@ -73,9 +74,9 @@ def contentpage(kind,d,all_items):
     side=f'''<aside class="card side"><h3>Need a licensed plumber?</h3><p>Request a free estimate and we will connect you with a Texas-licensed Responsible Master Plumber.</p>{cta_btn()}<p class="fine2">Verify any plumber's license at tsbpe.texas.gov.</p></aside>'''
     body=f'''{header('s' if kind=='s' else 'g')}<div class="wrap">{cr}<article class="art"><div class="kick">{E(d.get('tag','Service'))}</div><h1>{E(d['title'].split(' | ')[0])}</h1>
 <p class="answer">{d['lead']}</p><img class="hero-img" src="img/{d['img']}.jpg" alt="{E(d.get('name',d['title']))} in San Antonio, Texas" width="1000" height="667" loading="eager">
-<div class="cols"><div class="prose">{secs}{fb}{sources(d['src'])}</div><div>{side}{rel}</div></div></article></div>{footer()}'''
+<div class="cols"><div class="prose">{secs}{fb}{sources(d['src'], d.get('checked','December 8, 2026'))}</div><div>{side}{rel}</div></div></article></div>{footer()}'''
     write(path,head(title,d['desc'],path,extra=jsonld(art)+jsonld(fs)+jsonld(crs))+body)
-    pages.append((path,'0.8'))
+    pages.append((path,'0.8',pub))
 
 # home
 def home():
@@ -93,26 +94,26 @@ def home():
 <section class="wrap sec"><h2>Guides for San Antonio homeowners</h2><div class="grid3">{ar}</div><p><a href="guides.html">All guides &rarr;</a></p></section>
 <section class="wrap sec">{fb}<p><a href="faq.html">More questions &rarr;</a></p></section>{footer()}'''
     write('index.html',head(f'{BRAND} | Sewer Line Repair, Replacement and Inspection in San Antonio, TX','Sewer line repair in San Antonio, TX: camera inspection, spot repair, trenchless lining and replacement. SAWS rules, permits, costs and licensed plumber checklist.','index.html',extra=jsonld(org)+jsonld(fs))+body)
-    pages.append(('index.html','1.0'))
+    pages.append(('index.html','1.0',TODAY))
 
 def listing(path,title,desc,h1,intro,items,kind):
     cr,crs=crumbs([('Home','index.html'),(h1,path)])
     cards=''.join(f'<a class="card svc" href="{i["slug"]}.html"><img src="img/{i["img"]}.jpg" alt="" width="1000" height="667" loading="lazy"><h3>{E(i.get("name") or i["title"])}</h3><p>{E(i.get("short") or i["desc"])}</p><span>Read more &rarr;</span></a>' for i in items)
     body=f'{header(kind)}<div class="wrap">{cr}<h1>{h1}</h1><p class="answer">{intro}</p><div class="grid3 sec">{cards}</div></div>{footer()}'
-    write(path,head(title,desc,path,extra=jsonld(crs))+body); pages.append((path,'0.9'))
+    write(path,head(title,desc,path,extra=jsonld(crs))+body); pages.append((path,'0.9',TODAY))
 
 def faqpage():
     fb,fs=faq_block([(q,a) for q,a,_ in SITE_FAQ])
     cr,crs=crumbs([('Home','index.html'),('FAQ','faq.html')])
     links=''.join(f'<li><a href="{l}">{E(q)}</a></li>' for q,a,l in SITE_FAQ)
     body=f'{header("f")}<div class="wrap">{cr}<h1>Sewer repair FAQ for San Antonio</h1><p class="answer">Short answers to the questions San Antonio homeowners ask most about sewer repair, SAWS responsibility, permits, licenses and costs. Each links to a full guide.</p><div class="prose">{fb}<h2>Read the full guides</h2><ul>{links}</ul>{sources(["usr","backup","tsbpe","tx811","dsd","costs"])}</div></div>{footer()}'
-    write('faq.html',head('Sewer Repair FAQ for San Antonio, TX | '+BRAND,'Answers on sewer line responsibility, SAWS reimbursement, permits, 811, licensed plumbers and cost in San Antonio.','faq.html',extra=jsonld(fs)+jsonld(crs))+body); pages.append(('faq.html','0.8'))
+    write('faq.html',head('Sewer Repair FAQ for San Antonio, TX | '+BRAND,'Answers on sewer line responsibility, SAWS reimbursement, permits, 811, licensed plumbers and cost in San Antonio.','faq.html',extra=jsonld(fs)+jsonld(crs))+body); pages.append(('faq.html','0.8',TODAY))
 
 def about():
     cr,crs=crumbs([('Home','index.html'),('About','about.html')])
     body=f'''{header("a")}<div class="wrap">{cr}<h1>About {BRAND}</h1><p class="answer">{BRAND} is an independent information and referral site for homeowners in San Antonio, Texas. We explain how sewer repair works under SAWS and City rules, and we connect homeowners with Texas-licensed plumbers.</p>
 <div class="cols"><div class="prose"><h2>How we research</h2><p>Every rule on this site is checked against a primary source: SAWS, the City of San Antonio Development Services Department, the Texas State Board of Plumbing Examiners and Texas811. Each page lists its sources and the date they were checked.</p><h2>How we handle prices</h2><p>We show published market ranges, not quotes, and say so on each page. The Texas State Board of Plumbing Examiners does not regulate plumbing prices, so we recommend several written estimates.</p><h2>Plumber licensing</h2><p>Plumbers we refer must hold a Texas Master Plumber license, and the Responsible Master Plumber's license number belongs on estimates and invoices. You can verify any license at <a href="https://tsbpe.texas.gov/consumer-information/" rel="noopener">tsbpe.texas.gov</a>.</p><h2>Independence</h2><p>We are not part of SAWS or the City of San Antonio. For emergencies call SAWS at 210-704-SAWS (7297).</p></div><div><img class="hero-img" src="img/about.jpg" alt="San Antonio neighborhood" width="1000" height="667"></div></div></div>{footer()}'''
-    write('about.html',head('About | '+BRAND,'About San Antonio Sewer Repair: how we research SAWS and City rules and how we work with Texas-licensed plumbers.','about.html',extra=jsonld(crs))+body); pages.append(('about.html','0.5'))
+    write('about.html',head('About | '+BRAND,'About San Antonio Sewer Repair: how we research SAWS and City rules and how we work with Texas-licensed plumbers.','about.html',extra=jsonld(crs))+body); pages.append(('about.html','0.5',TODAY))
 
 def contact():
     cr,crs=crumbs([('Home','index.html'),('Contact','contact.html')])
@@ -121,20 +122,21 @@ def contact():
     else:
         form='<div class="card"><h3>Online requests open soon</h3><p>For an emergency, call SAWS at <a href="tel:2107047297">210-704-7297</a> (press 1) and a licensed plumber of your choice.</p></div>'
     body=f'''{header()}<div class="wrap">{cr}<h1>Get a free sewer repair estimate</h1><p class="answer">Tell us what is happening and your ZIP code. We will connect you with a Texas-licensed plumber serving San Antonio. In a sewer emergency, call SAWS first at 210-704-7297 and press 1.</p><div class="cols"><div>{form}</div><div class="card side"><h3>Before you hire anyone</h3><ul><li>Get the Responsible Master Plumber license number (starts with M).</li><li>Verify it at tsbpe.texas.gov.</li><li>Ask for a written estimate and the camera video.</li><li>Ask who pulls the city permit.</li></ul></div></div></div>{footer()}'''
-    write('contact.html',head('Contact | Free Sewer Repair Estimate in San Antonio, TX','Request a free sewer repair estimate in San Antonio, TX from a Texas-licensed plumber.','contact.html',extra=jsonld(crs))+body); pages.append(('contact.html','0.6'))
+    write('contact.html',head('Contact | Free Sewer Repair Estimate in San Antonio, TX','Request a free sewer repair estimate in San Antonio, TX from a Texas-licensed plumber.','contact.html',extra=jsonld(crs))+body); pages.append(('contact.html','0.6',TODAY))
 
 def notfound():
     write('404.html',head('Page not found | '+BRAND,'Page not found','404.html').replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex">')+f'{header()}<div class="wrap sec"><h1>Page not found</h1><p>Try the <a href="index.html">home page</a>, our <a href="services.html">services</a> or <a href="guides.html">guides</a>.</p></div>{footer()}')
 
-for s in SERVICES: contentpage('s',s,SERVICES)
-for a in ARTICLES: contentpage('a',a,ARTICLES)
-home()
-listing('services.html','Sewer Repair Services in San Antonio, TX | '+BRAND,'Sewer line repair, replacement, trenchless lining, camera inspection, hydro jetting, cleanouts and emergency backup response in San Antonio.','Sewer services in San Antonio','Seven services that cover diagnosis, repair, replacement and prevention of sewer line problems in San Antonio homes.',SERVICES,'s')
-listing('guides.html','Sewer Repair Guides for San Antonio Homeowners | '+BRAND,'Plain-English guides on SAWS responsibility, costs, permits, 811, licensed plumbers and sewer backups in San Antonio.','Sewer repair guides','Direct answers on who is responsible, what it costs, which permits apply and how to hire a licensed plumber in San Antonio.',ARTICLES,'g')
-faqpage(); about(); contact(); notfound()
-# sitemap
-sm='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{DOMAIN}/{"" if p=="index.html" else p}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>' for p,pr in pages)+'</urlset>'
-write('sitemap.xml',sm)
-write('robots.txt',f'User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n')
-write('.nojekyll','')
-print(len(pages),'pages')
+if __name__ == "__main__":
+    for s in SERVICES: contentpage('s',s,SERVICES)
+    for a in ARTICLES: contentpage('a',a,ARTICLES)
+    home()
+    listing('services.html','Sewer Repair Services in San Antonio, TX | '+BRAND,'Sewer line repair, replacement, trenchless lining, camera inspection, hydro jetting, cleanouts and emergency backup response in San Antonio.','Sewer services in San Antonio','Seven services that cover diagnosis, repair, replacement and prevention of sewer line problems in San Antonio homes.',SERVICES,'s')
+    listing('guides.html','Sewer Repair Guides for San Antonio Homeowners | '+BRAND,'Plain-English guides on SAWS responsibility, costs, permits, 811, licensed plumbers and sewer backups in San Antonio.','Sewer repair guides','Direct answers on who is responsible, what it costs, which permits apply and how to hire a licensed plumber in San Antonio.',ARTICLES,'g')
+    faqpage(); about(); contact(); notfound()
+    # sitemap
+    sm='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{DOMAIN}/{"" if p=="index.html" else p}</loc><lastmod>{lm}</lastmod><priority>{pr}</priority></url>' for p,pr,lm in pages)+'</urlset>'
+    write('sitemap.xml',sm)
+    write('robots.txt',f'User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n')
+    write('.nojekyll','')
+    print(len(pages),'pages')
