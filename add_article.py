@@ -9,6 +9,7 @@ Usage:  python3 add_article.py <slug>
 The dict is read from ARTICLES in content.py.
 """
 import html
+import re
 import sys
 
 import build as B
@@ -22,20 +23,30 @@ def find(slug):
     raise SystemExit('no article with slug %r in content.py' % slug)
 
 
+def image_of(d):
+    return d.get('imgfile', d['img'] + '.jpg')
+
+
 def guide_card(d):
-    return ('<a class="card svc" href="%s.html"><img src="img/%s.jpg" alt="" width="1000" '
+    img = image_of(d)
+    cls = ' class="diagram"' if img.endswith('.svg') else ''
+    return ('<a class="card svc" href="%s.html"><img src="img/%s"%s alt="" width="1000" '
             'height="667" loading="lazy"><h3>%s</h3><p>%s</p><span>Read more &rarr;</span></a>'
-            % (d['slug'], d['img'], html.escape(d['title']), html.escape(d['desc'])))
+            % (d['slug'], img, cls, html.escape(d['title']), html.escape(d['desc'])))
 
 
 def add_guide_card(d):
     path = 'guides.html'
     s = open(path, encoding='utf-8').read()
-    if 'href="%s.html"' % d['slug'] in s:
-        return 'guides card already present'
+    card = guide_card(d)
+    pattern = re.compile(r'<a class="card svc" href="%s\.html">.*?</a>' % re.escape(d['slug']), re.S)
+    if pattern.search(s):
+        s = pattern.sub(lambda m: card, s, count=1)
+        open(path, 'w', encoding='utf-8').write(s)
+        return 'guides card updated'
     marker = '<div class="grid3 sec">'
     i = s.index(marker) + len(marker)
-    s = s[:i] + guide_card(d) + s[i:]
+    s = s[:i] + card + s[i:]
     open(path, 'w', encoding='utf-8').write(s)
     return 'guides card added'
 

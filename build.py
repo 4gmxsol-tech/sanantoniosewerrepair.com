@@ -17,7 +17,7 @@ def head(title,desc,path,img='og.jpg',extra=''):
 <title>{E(title)}</title><meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{url}"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#0f2a43"><link rel="icon" type="image/svg+xml" href="icon.svg">
-<meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{DOMAIN}/img/og.jpg">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{BRAND}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{DOMAIN}/img/{img}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="styles.css">{extra}</head>'''
 
@@ -63,8 +63,13 @@ def contentpage(kind,d,all_items):
     secs=''.join(f'<h2>{E(h)}</h2>{b}' for h,b in d['sections'])
     fb,fs=faq_block(d['faq'])
     title=d['title'] if kind=='s' else d['title']+' | '+BRAND
+    imgf=d.get('imgfile', d['img']+'.jpg')
+    cls='hero-img diagram' if imgf.endswith('.svg') else 'hero-img'
+    alt=d.get('alt', d.get('name',d['title'])+' in San Antonio, Texas')
+    dims='width="1200" height="675"' if imgf.endswith('.svg') else 'width="1000" height="667"'
+    ogf=d.get('ogimage', imgf)
     pub=d.get("date",TODAY)
-    art={"@context":"https://schema.org","@type":"Article","headline":d['title'],"description":d['desc'],"image":DOMAIN+"/img/"+d['img']+".jpg","datePublished":pub,"dateModified":pub,"author":{"@type":"Organization","name":BRAND},"publisher":{"@type":"Organization","name":BRAND,"url":DOMAIN},"mainEntityOfPage":DOMAIN+"/"+path}
+    art={"@context":"https://schema.org","@type":"Article","headline":d['title'],"description":d['desc'],"image":DOMAIN+"/img/"+ogf,"datePublished":pub,"dateModified":pub,"author":{"@type":"Organization","name":BRAND},"publisher":{"@type":"Organization","name":BRAND,"url":DOMAIN},"mainEntityOfPage":DOMAIN+"/"+path}
     rel=''
     if kind=='a':
         others=[a for a in ARTICLES if a['slug']!=d['slug']][:4]
@@ -73,9 +78,9 @@ def contentpage(kind,d,all_items):
         rel='<aside class="rel"><h2>Related guides</h2><ul>'+''.join(f'<li><a href="{a["slug"]}.html">{E(a["title"])}</a></li>' for a in ARTICLES[:4])+'</ul></aside>'
     side=f'''<aside class="card side"><h3>Need a licensed plumber?</h3><p>Request a free estimate and we will connect you with a Texas-licensed Responsible Master Plumber.</p>{cta_btn()}<p class="fine2">Verify any plumber's license at tsbpe.texas.gov.</p></aside>'''
     body=f'''{header('s' if kind=='s' else 'g')}<div class="wrap">{cr}<article class="art"><div class="kick">{E(d.get('tag','Service'))}</div><h1>{E(d['title'].split(' | ')[0])}</h1>
-<p class="answer">{d['lead']}</p><img class="hero-img" src="img/{d['img']}.jpg" alt="{E(d.get('name',d['title']))} in San Antonio, Texas" width="1000" height="667" loading="eager">
+<p class="answer">{d['lead']}</p><img class="{cls}" src="img/{imgf}" alt="{E(alt)}" {dims} loading="eager">
 <div class="cols"><div class="prose">{secs}{fb}{sources(d['src'], d.get('checked','December 8, 2026'))}</div><div>{side}{rel}</div></div></article></div>{footer()}'''
-    write(path,head(title,d['desc'],path,extra=jsonld(art)+jsonld(fs)+jsonld(crs))+body)
+    write(path,head(title,d['desc'],path,img=ogf,extra=jsonld(art)+jsonld(fs)+jsonld(crs))+body)
     pages.append((path,'0.8',pub))
 
 # home
